@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1F4E78">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-v2-192.png">
-<link rel="apple-touch-icon" href="icon-v2-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Jadwal ODOS</title>
 <link rel="stylesheet" href="style.css">
 <style>
@@ -87,6 +87,7 @@ td.bagian.lock{cursor:default}
         <label>Periode<select id="periode"></select></label>
         <button id="hariIni" class="primary" style="width:auto;margin:0">Ke hari ini</button>
         <button id="btnRefresh">Muat ulang</button>
+        <button id="btnSemua">Tampilkan semua</button>
       </div>
       <div id="rentang" class="hint" style="margin:2px 0 6px"></div>
       <div class="wrap"><table id="tabel"></table></div>
@@ -331,22 +332,27 @@ function renderJadwal(){
   var p=+sel.value;cur.periode=p;save();
   $('rentang').textContent='Siklus '+siklusP(p)+' dari '+data.n+' (Khatam ke-'+siklusP(p)+') | '+fmt(startP(p))+' - '+fmt(endP(p))+' | tanggal 31 libur';
   var h='<tr><th class="sticky">Tgl</th><th>Juz</th>';
-  data.names.forEach(function(nm,i){h+='<th'+(cur.saya===i?' class="me"':'')+'>'+huruf(i)+'<br>'+esc(nm)+'</th>'});
+  var hanyaSaya=cur.saya!=null&&!cur.semua;
+  function tampil(k){return !hanyaSaya||k===cur.saya}
+  var btn=$('btnSemua');btn.style.display=cur.saya!=null?'':'none';btn.textContent=cur.semua?'Hanya jadwal saya':'Tampilkan semua';
+  data.names.forEach(function(nm,i){if(tampil(i))h+='<th'+(cur.saya===i?' class="me"':'')+'>'+huruf(i)+'<br>'+esc(nm)+'</th>'});
   h+='</tr>';
   var today=iso(new Date());
   for(var d=1;d<=30;d++){
     var dt=addDays(startP(p),d-1);
     h+='<tr id="r'+d+'"'+(iso(dt)===today?' class="today"':'')+'><td class="sticky">'+fmtS(dt)+'</td><td>'+d+'</td>';
     for(var k=0;k<data.n;k++){
+      if(!tampil(k))continue;
       var key=p+'|'+d+'|'+k;
       h+='<td class="bagian'+(done[key]?' done':'')+(cur.saya===k?' me':'')+(bolehCentang(k)?'':' lock')+'" data-key="'+key+'" data-k="'+k+'">'+esc(bagian(k,p,d))+'</td>';
     }
     h+='</tr>';
   }
   $('tabel').innerHTML=h;
-  $('hintJadwal').textContent=cur.saya!=null?'Ketuk bagian di kolom Anda (bertanda oranye) untuk menandai sudah dibaca. Tanggal 31 libur.':(cur.admin?'Sebagai admin Anda bisa mencentang semua kolom. Pilih nama Anda di tab Grup bila Anda juga peserta.':'Pilih nama Anda di tab Grup agar bisa mencentang.');
+  $('hintJadwal').textContent=cur.saya!=null?'Ketuk bagian bacaan Anda untuk menandai sudah dibaca. Ketuk "Tampilkan semua" untuk melihat peserta lain. Tanggal 31 libur.':(cur.admin?'Sebagai admin Anda bisa mencentang semua kolom. Pilih nama Anda di tab Grup bila Anda juga peserta.':'Pilih nama Anda di tab Grup agar bisa mencentang.');
 }
 $('periode').onchange=renderJadwal;
+$('btnSemua').onclick=function(){cur.semua=!cur.semua;save();renderJadwal()};
 $('tabel').onclick=function(ev){
   var td=ev.target.closest('td.bagian');if(!td)return;
   var k=+td.dataset.k,key=td.dataset.key;
@@ -401,7 +407,7 @@ function renderInfo(){
   $('iSaya').innerHTML=o;
   renderAdmin();
 }
-$('iSaya').onchange=function(){var v=+$('iSaya').value;cur.saya=v<0?null:v;save();toast('Disimpan')};
+$('iSaya').onchange=function(){var v=+$('iSaya').value;cur.saya=v<0?null:v;cur.semua=false;save();toast('Disimpan')};
 $('iSalin').onclick=function(){
   var t=tautan();
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){toast('Tautan disalin')},function(){prompt('Salin tautan:',t)});
